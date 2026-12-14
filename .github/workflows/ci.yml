@@ -162,7 +162,10 @@ jobs:
       - name: Back-merge reminder (main -> developer)
         if: github.ref_name == 'main'
         run: |
-          git fetch origin developer
+          if ! git fetch origin developer 2>/dev/null; then
+            echo "La rama developer no existe todavía; no hay nada que sincronizar."
+            exit 0
+          fi
           if [ -z "$(git rev-list origin/developer..HEAD)" ]; then
             echo "developer ya contiene main; no hace falta sincronizar."
             exit 0
