@@ -1,0 +1,32 @@
+{
+  "configurations": [
+    {
+      "type": "mcuxpresso-debug",
+      "name": "Debug (J-Link)",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "executable": {
+        "elf": "${workspaceFolder}/build/debug/frdm_mcxn947_baremetal.elf"
+      },
+      "gdbClientPath": "${env:USERPROFILE}/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi/bin/arm-none-eabi-gdb.exe",
+      "stopAtSymbol": "main",
+      "probeType": "SEGGER",
+      "probeSerialNumber": "1064963511",
+      "gdbServerPath": "C:/Program Files/SEGGER/JLink_V980/JLinkGDBServerCL.exe",
+      "isAttach": false,
+      "skipBuildBeforeDebug": true,
+      "preLaunchTask": "Build (debug)",
+      "gdbInitCommands": [
+        "set remotetimeout 600",
+        "set debug-file-directory",
+        "set non-stop off"
+      ],
+      "gdbServerConfigs": {
+        "linkserver": {},
+        "segger": { "device": "MCXN947_M33_0" },
+        "pemicro": {}
+      },
+      "showDevDebugOutput": "none"
+    }
+  ]
+}
