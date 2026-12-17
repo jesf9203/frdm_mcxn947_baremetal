@@ -113,6 +113,10 @@ prueba de periféricos).
 
 Reporte en `build\renode-results\report.html` (y `log.html` con cada paso).
 
+**En CI**: el job *Renode tests (SIL)* de `.github/workflows/ci.yml` corre todas
+las suites en Linux con el firmware que compila el job *build*. Si fallan, no se
+publica el release. El reporte queda en el artefacto `renode-test-results`.
+
 **Simulación interactiva** (tareas *Renode: simular app* / *simular periph_demo*):
 
 ```powershell
