@@ -18,6 +18,9 @@ permissions:
 
 env:
   ARM_GCC_RELEASE: "14.2.Rel1"   # misma versión que instala MCUXpresso for VS Code
+  # Al cambiar la versión de Renode, actualiza también el SHA-256 del linux-portable.tar.gz.
+  RENODE_VERSION: "1.17.1"
+  RENODE_SHA256: "ac94177678f0ad8f76f0a95bb1b8ad666b448d9a71545b1a06c80b3a847f8d9c"
 
 jobs:
   unit-tests:
@@ -111,15 +114,90 @@ jobs:
             build/debug/frdm_mcxn947_baremetal.bin
             build/debug/frdm_mcxn947_baremetal.hex
             build/debug/frdm_mcxn947_baremetal.map
+            build/debug/periph_demo.elf
             build/release/frdm_mcxn947_baremetal.elf
             build/release/frdm_mcxn947_baremetal.bin
             build/release/frdm_mcxn947_baremetal.hex
             build/release/frdm_mcxn947_baremetal.map
           if-no-files-found: error
 
+  renode-tests:
+    name: Renode tests (SIL)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Los mismos .elf que publica el job build.
+      - name: Download firmware
+        uses: actions/download-artifact@v8
+        with:
+          name: firmware-frdm_mcxn947
+          path: build
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"   # las dependencias fijadas por Renode no soportan 3.14
+
+      - name: Cache Renode
+        id: cache-renode
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/renode
+          key: renode-${{ runner.os }}-${{ env.RENODE_SHA256 }}
+
+      - name: Download Renode
+        if: steps.cache-renode.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/renode.tar.gz" \
+            "https://github.com/renode/renode/releases/download/v${RENODE_VERSION}/renode-${RENODE_VERSION}.linux-portable.tar.gz"
+          echo "${RENODE_SHA256}  $RUNNER_TEMP/renode.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/renode"
+          tar -xzf "$RUNNER_TEMP/renode.tar.gz" -C "$RUNNER_TEMP/renode" --strip-components=1
+
+      - name: Install test dependencies
+        run: python -m pip install -q -r "$RUNNER_TEMP/renode/tests/requirements.txt"
+
+      - name: Run Renode tests
+        run: |
+          mkdir -p build/renode-results
+          "$RUNNER_TEMP/renode/renode-test" renode/tests/*.robot -r build/renode-results
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import pathlib
+          import xml.etree.ElementTree as ET
+          print("## Renode tests (SIL)\n")
+          print("| Suite | Caso | Resultado |\n|---|---|---|")
+          found = False
+          out = pathlib.Path("build/renode-results/robot_output.xml")
+          if out.exists():
+              for suite in ET.parse(out).getroot().iter("suite"):
+                  for test in suite.findall("test"):
+                      found = True
+                      status = test.find("status").get("status")
+                      icon = {"PASS": "✅", "FAIL": "❌"}.get(status, "⚪")
+                      print(f"| {suite.get('name')} | {test.get('name')} | {icon} {status} |")
+          if not found:
+              print("| (sin resultados) | | ⚪ |")
+          EOF
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: renode-test-results
+          path: build/renode-results
+          if-no-files-found: ignore
+
   release:
     name: Release (semantic-release)
-    needs: [unit-tests, build]
+    needs: [unit-tests, build, renode-tests]
     # Solo tras un push (merge) a main o developer, nunca en PRs.
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'developer')
     runs-on: ubuntu-24.04
