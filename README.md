@@ -21,12 +21,20 @@ Relojes: núcleo a 48 MHz (FRO_HF); TSI con clk_in (cristal de 24 MHz).
 src/                 aplicación: main.c, led.*, touch.*, systick.*, version.*, syscalls.c
 src/touch_detect.*   detección de toque (línea base, histéresis): sin hardware, testeable
 src/periodic.h       temporización periódica (every_ms): sin hardware, testeable
+src/console.*        consola LPUART4 (VCOM)          \
+src/i2c_bus.*        maestro I2C en LPI2C2            |  usados por periph_demo,
+src/adc.*            ADC0 (LPADC) 12 bits             |  listos para la aplicación
+src/button.*         SW2/SW3 con interrupción GPIO   /
+src/shell.*          intérprete de comandos: sin hardware, testeable
+examples/periph_demo firmware de prueba de GPIO/UART/I2C/ADC por consola
 board/               relojes y pines de la FRDM-MCXN947
 startup/             tabla de vectores y Reset_Handler
 linker/              linker script (flash 2 MB @0x0, RAM 416 KB @0x20000000)
-sdk/                 CMSIS + headers MCXN947 + drivers NXP (clock, reset, gpio, tsi_v6)
+sdk/                 CMSIS + headers MCXN947 + drivers NXP (clock, reset, gpio, tsi_v6,
+                     lpflexcomm, lpuart, lpi2c, lpadc, spc, vref)
 cmake/               toolchain arm-none-eabi y plantilla de version.h
 tests/               unit tests (Unity + CTest, se ejecutan en el PC)
+renode/              simulación SIL de la placa en Renode + tests Robot (ver renode/README.md)
 VERSION              versión del firmware (0.0.0-local; CI la reescribe en cada release)
 scripts/             set-version.sh y build-release.sh (usados por semantic-release)
 .github/workflows/   CI, releases y validación del título de PR
@@ -63,6 +71,40 @@ ctest --test-dir build/tests --output-on-failure
 En VS Code: tarea **Unit tests**. Para que algo sea testeable, sepáralo del acceso a
 registros: el driver (`touch.c`) lee el hardware y le pasa los datos a la lógica
 (`touch_detect.c`), que es la que se prueba.
+
+## Simulación SIL (Renode)
+
+`renode/` tiene un modelo de la FRDM-MCXN947 para correr el mismo `.elf` sin la
+placa: GPIO (LEDs, botones, interrupciones), LPUART, LPI2C, LPADC y el TSI.
+Los tests (Robot Framework) estimulan la placa simulada (tocar el pad, fijar
+una tensión en el ADC, poner un dispositivo I2C en el bus) y comprueban LEDs y
+consola:
+
+```powershell
+cmake --build --preset debug
+.\renode\run_tests.ps1
+```
+
+En VS Code: tarea **Renode tests (SIL)**. Instalación de Renode, lo que está y lo
+que no está modelado, y cómo escribir tests: [renode/README.md](renode/README.md).
+
+## periph_demo
+
+Firmware aparte (`build/debug/periph_demo.elf`, no reemplaza la aplicación) que
+expone los periféricos por la consola VCOM a 115200 8N1:
+
+```
+ping                       -> pong
+led <r|g|b> <0|1>          -> ok
+btn                        -> sw2=0 sw3=1
+adc <canal>                -> adc ch=2 raw=2048 mv=1650      (ADC0_A2 = P4_23, J8 pin 28)
+i2c r <addr> <reg> <n>     -> i2c 19 40                      (LPI2C2: SDA P4_0, SCL P4_1)
+i2c w <addr> <reg> <b...>  -> ok
+```
+
+y avisa `evt sw2` / `evt sw3` al presionar un botón. Los mismos comandos sirven
+en Renode y en la placa (tarea **Flash periph_demo**), así que un test que pasa en
+simulación se puede repetir a mano en el hardware.
 
 ## Versionado (semantic-release)
 

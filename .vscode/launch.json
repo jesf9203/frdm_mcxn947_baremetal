@@ -27,6 +27,46 @@
         "pemicro": {}
       },
       "showDevDebugOutput": "none"
+    },
+    {
+      "type": "cppdbg",
+      "name": "Debug (Renode): app",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/build/debug/frdm_mcxn947_baremetal.elf",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:USERPROFILE}/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi/bin/arm-none-eabi-gdb.exe",
+      "miDebuggerServerAddress": "localhost:3333",
+      "stopAtEntry": true,
+      "stopAtConnect": false,
+      "postRemoteConnectCommands": [
+        {
+          "description": "Parar en cualquier fault o IRQ sin handler",
+          "text": "break Default_Handler"
+        }
+      ],
+      "preLaunchTask": "Renode: servidor GDB (app)",
+      "postDebugTask": "Renode: cerrar servidor GDB"
+    },
+    {
+      "type": "cppdbg",
+      "name": "Debug (Renode): periph_demo",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "program": "${workspaceFolder}/build/debug/periph_demo.elf",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${env:USERPROFILE}/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-mingw-w64-x86_64-arm-none-eabi/bin/arm-none-eabi-gdb.exe",
+      "miDebuggerServerAddress": "localhost:3333",
+      "stopAtEntry": true,
+      "stopAtConnect": false,
+      "postRemoteConnectCommands": [
+        {
+          "description": "Parar en cualquier fault o IRQ sin handler",
+          "text": "break Default_Handler"
+        }
+      ],
+      "preLaunchTask": "Renode: servidor GDB (periph_demo)",
+      "postDebugTask": "Renode: cerrar servidor GDB"
     }
   ]
 }

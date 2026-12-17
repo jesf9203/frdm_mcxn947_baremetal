@@ -59,3 +59,48 @@ void BOARD_InitHardware(void)
 	board_init_clocks();
 	board_init_pins();
 }
+
+/* PCR de una señal digital de periférico (FLEXCOMM): ALT2 + buffer de entrada. */
+#define PCR_ALT2        (PORT_PCR_MUX(2U) | PORT_PCR_IBE(1U))
+/* I2C: además open-drain y pull-up interno. */
+#define PCR_I2C         (PCR_ALT2 | PORT_PCR_ODE(1U) | PORT_PCR_PE(1U) | PORT_PCR_PS(1U))
+/* Botón: GPIO con pull-up interno. */
+#define PCR_BUTTON      (PCR_GPIO | PORT_PCR_PE(1U) | PORT_PCR_PS(1U))
+/* Entrada analógica: sin buffer digital. */
+#define PCR_ANALOG      (PORT_PCR_MUX(0U) | PORT_PCR_IBE(0U))
+
+void BOARD_InitConsole(void)
+{
+	CLOCK_SetClkDiv(kCLOCK_DivFlexcom4Clk, 1U);
+	CLOCK_AttachClk(kFRO12M_to_FLEXCOMM4);
+
+	PORT1->PCR[8] = PCR_ALT2;   /* FC4_P0: RXD */
+	PORT1->PCR[9] = PCR_ALT2;   /* FC4_P1: TXD */
+}
+
+void BOARD_InitI2c(void)
+{
+	CLOCK_SetClkDiv(kCLOCK_DivFlexcom2Clk, 1U);
+	CLOCK_AttachClk(kFRO12M_to_FLEXCOMM2);
+
+	CLOCK_EnableClock(kCLOCK_Port4);
+	RESET_ReleasePeripheralReset(kPORT4_RST_SHIFT_RSTn);
+	PORT4->PCR[0] = PCR_I2C;    /* FC2_P0: SDA */
+	PORT4->PCR[1] = PCR_I2C;    /* FC2_P1: SCL */
+}
+
+void BOARD_InitAdc(void)
+{
+	CLOCK_AttachClk(kFRO_HF_to_ADC0);
+	CLOCK_SetClkDiv(kCLOCK_DivAdc0Clk, 1U);
+
+	CLOCK_EnableClock(kCLOCK_Port4);
+	RESET_ReleasePeripheralReset(kPORT4_RST_SHIFT_RSTn);
+	PORT4->PCR[23] = PCR_ANALOG; /* ADC0_A2 */
+}
+
+void BOARD_InitButtons(void)
+{
+	BOARD_SW2_PORT->PCR[BOARD_SW2_PIN] = PCR_BUTTON;
+	BOARD_SW3_PORT->PCR[BOARD_SW3_PIN] = PCR_BUTTON;
+}
