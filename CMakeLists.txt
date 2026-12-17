@@ -75,6 +75,12 @@ add_library(mcux_sdk STATIC
   ${SDK}/drivers/fsl_common_arm.c
   ${SDK}/drivers/fsl_gpio.c
   ${SDK}/drivers/fsl_tsi_v6.c
+  ${SDK}/drivers/fsl_lpflexcomm.c
+  ${SDK}/drivers/fsl_lpuart.c
+  ${SDK}/drivers/fsl_lpi2c.c
+  ${SDK}/drivers/fsl_lpadc.c
+  ${SDK}/drivers/fsl_spc.c
+  ${SDK}/drivers/fsl_vref.c
 )
 target_link_libraries(mcux_sdk PUBLIC mcu_options)
 
@@ -93,30 +99,56 @@ add_executable(${PROJECT_NAME}
   startup/startup_mcxn947.c
 )
 
-target_include_directories(${PROJECT_NAME} PRIVATE src board startup ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(${PROJECT_NAME} PRIVATE mcux_sdk)
-target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+# Opciones de enlace comunes a todos los ejecutables del MCU.
+function(mcu_executable target)
+  target_include_directories(${target} PRIVATE src board startup ${CMAKE_CURRENT_BINARY_DIR}/generated)
+  target_link_libraries(${target} PRIVATE mcux_sdk)
+  target_compile_options(${target} PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
-target_link_options(${PROJECT_NAME} PRIVATE
-  ${CPU_FLAGS}
-  -T${LINKER_SCRIPT}
-  --specs=nano.specs
-  -Wl,--gc-sections
-  -Wl,--print-memory-usage
-  -Wl,-Map=${PROJECT_NAME}.map
-  -Wl,--no-warn-rwx-segments
-  -Wl,--undefined=g_fw_version   # conservar la cadena de versión pese a --gc-sections
-)
+  target_link_options(${target} PRIVATE
+    ${CPU_FLAGS}
+    -T${LINKER_SCRIPT}
+    --specs=nano.specs
+    -Wl,--gc-sections
+    -Wl,--print-memory-usage
+    -Wl,-Map=${target}.map
+    -Wl,--no-warn-rwx-segments
+    -Wl,--undefined=g_fw_version   # conservar la cadena de versión pese a --gc-sections
+  )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES
-  SUFFIX ".elf"
-  LINK_DEPENDS ${LINKER_SCRIPT}
-)
+  set_target_properties(${target} PROPERTIES
+    SUFFIX ".elf"
+    LINK_DEPENDS ${LINKER_SCRIPT}
+  )
 
-# .hex y .bin para programar, y tamaño al final del build.
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-  COMMAND ${CMAKE_OBJCOPY} -O ihex   $<TARGET_FILE:${PROJECT_NAME}> ${PROJECT_NAME}.hex
-  COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${PROJECT_NAME}> ${PROJECT_NAME}.bin
-  COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${PROJECT_NAME}>
-  COMMENT "Generando ${PROJECT_NAME}.hex / .bin"
+  # .hex y .bin para programar, y tamaño al final del build.
+  add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O ihex   $<TARGET_FILE:${target}> ${target}.hex
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${target}> ${target}.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${target}>
+    COMMENT "Generando ${target}.hex / .bin"
+  )
+endfunction()
+
+mcu_executable(${PROJECT_NAME})
+
+# ---------------------------------------------------------------------------
+# periph_demo: firmware de prueba de GPIO / UART / I2C / ADC por consola.
+# Lo usan los tests de Renode (renode/tests/periph_demo.robot) y sirve para
+# probar los mismos periféricos en la placa. No forma parte de la aplicación.
+# ---------------------------------------------------------------------------
+add_executable(periph_demo
+  examples/periph_demo/main.c
+  src/systick.c
+  src/led.c
+  src/button.c
+  src/console.c
+  src/i2c_bus.c
+  src/adc.c
+  src/shell.c
+  src/version.c
+  src/syscalls.c
+  board/board.c
+  startup/startup_mcxn947.c
 )
+mcu_executable(periph_demo)

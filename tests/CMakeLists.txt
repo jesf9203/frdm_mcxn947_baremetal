@@ -5,7 +5,8 @@
 #   ctest --test-dir build/tests --output-on-failure
 #
 # Solo se prueban módulos sin dependencias de hardware (src/touch_detect.c,
-# src/periodic.h). El código que toca registros se valida en la placa.
+# src/periodic.h, src/shell.c). El código que toca registros se valida en
+# Renode (renode/tests) y en la placa.
 cmake_minimum_required(VERSION 3.20)
 project(frdm_mcxn947_baremetal_tests C)
 
@@ -34,3 +35,4 @@ endfunction()
 
 add_unit_test(test_touch_detect test_touch_detect.c ${APP_SRC}/touch_detect.c)
 add_unit_test(test_periodic     test_periodic.c)
+add_unit_test(test_shell        test_shell.c ${APP_SRC}/shell.c)
