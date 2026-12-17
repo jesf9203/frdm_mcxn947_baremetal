@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation       GPIO, UART, I2C y ADC con el firmware de prueba examples/periph_demo,
 ...                 manejado por la consola (LPUART4) como lo haría un técnico en la placa.
-Resource            common.resource
+Resource            %{SIM_DIR}/renode/robot/frdm_mcxn947.resource
 Test Setup          Preparar
 Test Teardown       Terminar Prueba
 Suite Teardown      Reset Emulation
