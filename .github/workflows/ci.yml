@@ -161,7 +161,14 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -q -r "$RUNNER_TEMP/renode/tests/requirements.txt"
 
+      # Versión y SHA-256 en sim.json.
+      - name: Download simulator
+        run: cmake -P cmake/get_sim.cmake
+
       - name: Run Renode tests
+        env:
+          SIM_DIR: ${{ github.workspace }}/build/sim
+          SIM_ELF_DIR: ${{ github.workspace }}/build/debug
         # En Linux, renode-test ignora -r y deja los resultados en el directorio actual.
         run: |
           mkdir -p build/renode-results

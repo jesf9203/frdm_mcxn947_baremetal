@@ -89,6 +89,15 @@
       "problemMatcher": []
     },
     {
+      "label": "Simulador: descargar",
+      "type": "shell",
+      "command": "cmake -P cmake/get_sim.cmake",
+      "presentation": {
+        "reveal": "silent"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Renode tests (SIL)",
       "type": "shell",
       "command": "powershell -NoProfile -ExecutionPolicy Bypass -File renode/run_tests.ps1",
@@ -102,8 +111,8 @@
       "options": {
         "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }
       },
-      "command": "../tools/renode/renode.exe -e 'include @renode/frdm_mcxn947.resc; start'",
-      "dependsOn": "Build (debug)",
+      "command": "../tools/renode/renode.exe -e '$bin=@build/debug/frdm_mcxn947_baremetal.elf; include @build/sim/renode/frdm_mcxn947.resc; start'",
+      "dependsOn": ["Build (debug)", "Simulador: descargar"],
       "isBackground": true,
       "problemMatcher": []
     },
@@ -113,8 +122,8 @@
       "options": {
         "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] }
       },
-      "command": "../tools/renode/renode.exe -e '$bin=@build/debug/periph_demo.elf; include @renode/frdm_mcxn947.resc; start'",
-      "dependsOn": "Build (debug)",
+      "command": "../tools/renode/renode.exe -e '$bin=@build/debug/periph_demo.elf; include @build/sim/renode/frdm_mcxn947.resc; start'",
+      "dependsOn": ["Build (debug)", "Simulador: descargar"],
       "isBackground": true,
       "problemMatcher": []
     },
@@ -129,12 +138,12 @@
         "-e",
         "$bin=@build/debug/frdm_mcxn947_baremetal.elf",
         "-e",
-        "include @renode/debug.resc"
+        "include @build/sim/renode/debug.resc"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "dependsOn": "Build (debug)",
+      "dependsOn": ["Build (debug)", "Simulador: descargar"],
       "isBackground": true,
       "presentation": {
         "reveal": "always",
@@ -167,12 +176,12 @@
         "-e",
         "$bin=@build/debug/periph_demo.elf",
         "-e",
-        "include @renode/debug.resc"
+        "include @build/sim/renode/debug.resc"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "dependsOn": "Build (debug)",
+      "dependsOn": ["Build (debug)", "Simulador: descargar"],
       "isBackground": true,
       "presentation": {
         "reveal": "always",
@@ -197,7 +206,7 @@
     {
       "label": "Renode: cerrar servidor GDB",
       "type": "shell",
-      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File renode/stop_debug.ps1",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File build/sim/renode/stop_debug.ps1 -PidFile build/renode-gdb.pid",
       "presentation": {
         "reveal": "never"
       },

@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation       Firmware de la aplicación (src/main.c) en la FRDM-MCXN947 simulada:
 ...                 secuencia de LEDs al arrancar y touch pad (TSI0 canal 3).
-Resource            common.resource
+Resource            %{SIM_DIR}/renode/robot/frdm_mcxn947.resource
 Test Setup          Crear Placa    ${BUILD_DIR}${/}frdm_mcxn947_baremetal.elf
 Test Teardown       Terminar Prueba
 Suite Teardown      Reset Emulation

@@ -34,7 +34,8 @@ sdk/                 CMSIS + headers MCXN947 + drivers NXP (clock, reset, gpio, 
                      lpflexcomm, lpuart, lpi2c, lpadc, spc, vref)
 cmake/               toolchain arm-none-eabi y plantilla de version.h
 tests/               unit tests (Unity + CTest, se ejecutan en el PC)
-renode/              simulación SIL de la placa en Renode + tests Robot (ver renode/README.md)
+renode/              tests SIL de este firmware en Renode (ver renode/README.md)
+sim.json             versión del simulador MCXN947_Visual_SIM que se usa
 VERSION              versión del firmware (0.0.0-local; CI la reescribe en cada release)
 scripts/             set-version.sh y build-release.sh (usados por semantic-release)
 .github/workflows/   CI, releases y validación del título de PR
@@ -74,8 +75,10 @@ registros: el driver (`touch.c`) lee el hardware y le pasa los datos a la lógic
 
 ## Simulación SIL (Renode)
 
-`renode/` tiene un modelo de la FRDM-MCXN947 para correr el mismo `.elf` sin la
-placa: GPIO (LEDs, botones, interrupciones), LPUART, LPI2C, LPADC y el TSI.
+El mismo `.elf` se puede correr sin la placa en el simulador
+[MCXN947_Visual_SIM](https://github.com/jesf9203/MCXN947_Visual_SIM), que modela
+GPIO (LEDs, botones, interrupciones), LPUART, LPI2C, LPADC y el TSI. Vive en otro
+repo; `sim.json` fija la versión que usa este firmware y se descarga sola.
 Los tests (Robot Framework) estimulan la placa simulada (tocar el pad, fijar
 una tensión en el ADC, poner un dispositivo I2C en el bus) y comprueban LEDs y
 consola:
@@ -85,8 +88,8 @@ cmake --build --preset debug
 .\renode\run_tests.ps1
 ```
 
-En VS Code: tarea **Renode tests (SIL)**. Instalación de Renode, lo que está y lo
-que no está modelado, y cómo escribir tests: [renode/README.md](renode/README.md).
+En VS Code: tarea **Renode tests (SIL)**. Instalación, depuración y cómo
+actualizar el simulador: [renode/README.md](renode/README.md).
 
 ## periph_demo
 
@@ -143,7 +146,8 @@ feature/<nombre> ──PR──► developer ──PR──► main
 - `feature/<nombre>` / `fix/<nombre>`: ramas de trabajo, se crean desde `developer`.
 
 `main` y `developer` no aceptan push directo: los cambios entran solo por pull request, con los
-checks `Unit tests (Unity en host)` y `Build firmware (frdm_mcxn947 cm33_core0)` en verde.
+checks `Unit tests (Unity en host)`, `Build firmware (frdm_mcxn947 cm33_core0)` y, en `developer`,
+`Renode tests (SIL)` en verde.
 
 | PR                                               | Tipo de merge             |
 |--------------------------------------------------|---------------------------|

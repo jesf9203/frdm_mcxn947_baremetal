@@ -12,6 +12,9 @@
   Rutas (se pueden cambiar con variables de entorno):
     RENODE_DIR   Renode portable      (por defecto ..\tools\renode junto al repo)
     RENODE_VENV  venv con robot etc.  (por defecto ..\tools\renode-venv)
+    SIM_DIR      simulador            (por defecto build\sim: la versión de sim.json,
+                 que se descarga sola). Para probar cambios del simulador sin
+                 publicarlos: $env:SIM_DIR = '..\MCXN947_Visual_SIM'
   Resultados: build\renode-results\report.html y log.html
 #>
 param([string[]]$Suites)
@@ -38,6 +41,15 @@ foreach ($elf in 'frdm_mcxn947_baremetal.elf', 'periph_demo.elf') {
     }
 }
 
+if ($env:SIM_DIR) {
+    $simDir = (Resolve-Path $env:SIM_DIR).Path
+    Write-Host "Simulador: $simDir (SIM_DIR)"
+} else {
+    cmake -P (Join-Path $repo 'cmake\get_sim.cmake')
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo obtener el simulador (ver sim.json).' }
+    $simDir = Join-Path $repo 'build\sim'
+}
+
 # Rutas relativas al repo: run_tests.py de Renode corta las rutas en ':' (D:\...).
 if ($Suites) {
     $files = @($Suites | ForEach-Object { "renode\tests\$_.robot" })
@@ -52,12 +64,17 @@ New-Item -ItemType Directory -Force (Join-Path $repo $results) | Out-Null
 $env:PATH = "$(Join-Path $venv 'Scripts');$env:PATH"
 $env:PYTHONIOENCODING = 'utf-8'
 
+$oldSim, $oldElf = $env:SIM_DIR, $env:SIM_ELF_DIR
+$env:SIM_DIR = $simDir
+$env:SIM_ELF_DIR = Join-Path $repo 'build\debug'
+
 Push-Location $repo
 try {
     & $runner @files -r $results
     $code = $LASTEXITCODE
 } finally {
     Pop-Location
+    $env:SIM_DIR, $env:SIM_ELF_DIR = $oldSim, $oldElf
 }
 Write-Host "Reporte: $(Join-Path $repo "$results\report.html")"
 exit $code
