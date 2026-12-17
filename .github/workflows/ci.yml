@@ -162,9 +162,11 @@ jobs:
         run: python -m pip install -q -r "$RUNNER_TEMP/renode/tests/requirements.txt"
 
       - name: Run Renode tests
+        # En Linux, renode-test ignora -r y deja los resultados en el directorio actual.
         run: |
           mkdir -p build/renode-results
-          "$RUNNER_TEMP/renode/renode-test" renode/tests/*.robot -r build/renode-results
+          cd build/renode-results
+          "$RUNNER_TEMP/renode/renode-test" "$GITHUB_WORKSPACE"/renode/tests/*.robot
 
       - name: Test summary
         if: always()
@@ -193,7 +195,7 @@ jobs:
         with:
           name: renode-test-results
           path: build/renode-results
-          if-no-files-found: ignore
+          if-no-files-found: warn
 
   release:
     name: Release (semantic-release)
